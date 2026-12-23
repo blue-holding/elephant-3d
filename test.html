@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>test</title>
+<style>body{margin:0;background:#fff;overflow:hidden}canvas{position:absolute;left:0;top:0}#ref{position:absolute;pointer-events:none;opacity:0}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><img id="ref" src="ref.webp"><script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { sculptor } from './js/sculpt.js';
+import { Character, makeDecal, SCALE } from './js/character.js';
+window.log=[];
+const kit = sculptor(); makeDecal(kit);
+const h = +(new URLSearchParams(location.search).get('h') || .07);
+const t0=performance.now(); const data = kit.build(h); window.log.push('build ms '+(performance.now()-t0|0)+' verts '+data.P.length/3+' tris '+data.I.length/3);
+const r = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); document.body.append(r.domElement);
+r.toneMapping=THREE.NeutralToneMapping; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+const sc=new THREE.Scene(); sc.background=new THREE.Color('#fff');
+sc.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.03).texture; sc.environmentIntensity=.55;
+const L=new THREE.DirectionalLight('#fff',2.6); L.position.set(-2.2,4.2,4); L.castShadow=true; L.shadow.mapSize.set(2048,2048); L.shadow.normalBias=.02; L.shadow.radius=5; Object.assign(L.shadow.camera,{left:-1.5,right:1.5,top:1.8,bottom:-1}); sc.add(L);
+const ch=new Character(data); sc.add(ch.group); window.ch=ch; window.THREE=THREE;
+const ortho=new THREE.OrthographicCamera(), per=new THREE.PerspectiveCamera(32,1,.1,50);
+window.view=(o={})=>{ const W=innerWidth,H=innerHeight; r.setPixelRatio(o.pr||1); r.setSize(W,H); let cam;
+  const a=(o.a||0)*Math.PI/180, e=(o.e||0)*Math.PI/180;
+  if(o.ortho!==false&&!o.d){ // match reference: 2000px tall image → H
+    const s=H/2000, k=SCALE/100; const hw=W/2/s*k, hh=H/2/s*k; Object.assign(ortho,{left:-hw,right:hw,top:hh,bottom:-hh,near:.01,far:20}); cam=ortho; const cx=(707-706)*k, cy=(1592-1000)*k; cam.position.set(Math.sin(a)*8+cx*0,cy,Math.cos(a)*8); cam.lookAt(0,cy,0); cam.updateProjectionMatrix();
+    const im=document.getElementById('ref'); im.style.height=H+'px'; im.style.left=(W/2-707*s)+'px'; im.style.top=0; im.style.opacity=o.ref||0; im.style.zIndex=2;
+  } else { cam=per; per.aspect=W/H; per.updateProjectionMatrix(); const t=new THREE.Vector3(...(o.t||[0,.8,0])); cam.position.set(t.x+Math.sin(a)*Math.cos(e)*o.d,t.y+Math.sin(e)*o.d,t.z+Math.cos(a)*Math.cos(e)*o.d); cam.lookAt(t); document.getElementById('ref').style.opacity=0; }
+  r.render(sc,cam); };
+window.pose=(f,al=0)=>{ch.aliveTo=ch.alive=al; ch.setFinish(f,true); for(let i=0;i<30;i++) ch.update(1/60);};
+pose(1); view({}); window.ready=true;
+</script></body></html>
