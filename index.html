@@ -2,11 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>مجسم الفيل</title>
-<meta name="claude:search" content="An interactive 3D statue of a blue cartoon elephant waving, sculpted as one solid form that you can orbit, zoom and touch. Switch it between five places (pharmacy, kids' room, garden, art gallery, photo studio), five finishes (painted vinyl, cartoon, clay, bronze, marble), day or night, and add, remove or move a product shelf beside it. Arabic interface; a mascot viewer, 3D character showcase, product display stand mock-up.">
+<title>الفيل</title>
+<meta name="description" content="فيل سيليكون مرن في استوديو ثلاثي الأبعاد. اسحب أي جزء من الفيل وشوفه بيرجع لشكله. تقدر تضيف ميدالية أو تعرض الفيل لوحده.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap">
+<script id="file-launcher">
+  if (location.protocol === 'file:') location.replace('./elephant.html' + location.hash);
+</script>
+<link rel="stylesheet" href="./vendor/Baloo.css">
 <style>
 :root { color-scheme: light; --ink: #0d1c29; --blue: #30b7ee; --pink: #fad0df; --rose: #f39cbc; --sky: #cbe6fb; --leaf: #78c61c; --sun: #ffcf3f; --paper: #fff; }
 * { box-sizing: border-box; min-width: 0; }
@@ -34,41 +36,54 @@ header.seen p { opacity: 0; } header p { transition: opacity .4s; margin: 8px 0 
 
 section { position: fixed; display: flex; gap: 9px; }
 section h2 { margin: 0; font-size: 15px; font-weight: 700; padding: 2px 12px; background: var(--ink); color: #fff; border-radius: 10px; align-self: flex-start; }
-#p-place { bottom: 24px; left: 50%; transform: translateX(-50%); }
-#p-place h2 { display: none; }
-#p-place .key { flex-direction: column; gap: 2px; min-width: 96px; padding: 8px 12px 6px; }
-#p-place .key svg { width: 36px; height: 36px; }
 #p-finish { top: 50%; inset-inline-start: 22px; transform: translateY(-38%); flex-direction: column; }
 #p-finish .key { justify-content: flex-start; padding-inline: 9px 16px; }
 #p-act, #p-side { inset-inline-end: 22px; flex-direction: column; width: 176px; }
-#p-side { display: flex; flex-direction: column; top: 50%; transform: translateY(-46%); gap: 20px; }
+#p-side { display: flex; flex-direction: column; inset-block: 36px 0; height: max-content; margin-block: auto; gap: 20px; }
 #p-side > div { display: flex; flex-direction: column; gap: 9px; }
 #p-side .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 #p-side .grid .key { padding-inline: 6px; }
 .dot { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--ink); flex: none; }
-.dot.f0 { background: radial-gradient(circle at 32% 28%, #fff 0 12%, transparent 24%), radial-gradient(circle at 40% 35%, #58ccfa, #1a93d0); }
+.dot.f0 { background: radial-gradient(circle at 36% 30%, #9fe3fa, #43bfed 43%, #188fbd); }
 .dot.f1 { background: linear-gradient(135deg, #30b7ee 0 58%, #2391be 58%); }
-.dot.f2 { background: radial-gradient(circle at 35% 30%, #d58f6e, #9a5437); }
-.dot.f3 { background: radial-gradient(circle at 32% 26%, #ffe3b0 0 8%, #cf8b43 36%, #5d3313 78%, #2f5c4c); }
-.dot.f4 { background: linear-gradient(118deg, transparent 40%, #aab0b8 44% 47%, transparent 52% 68%, #c0c5cb 71%, transparent 75%), #f4f1ec; }
-#shelf-toggle { background: var(--pink); } @media (hover: hover) { #shelf-toggle:hover { background: var(--rose); } } #shelf-toggle.off { background: var(--sun); }
+#toggle-chain { grid-column: 1 / -1; background: var(--pink); }
+#toggle-chain svg { width: 21px; height: 21px; }
+body.detached #toggle-chain { background: var(--sun); }
+body.detached :is([data-act="dance"],[data-view="back"]) { grid-column: 1 / -1; }
+#p-side #r-metal .key { padding-inline: 5px; gap: 5px; }
+#r-metal .dot { width: 23px; height: 23px; border-width: 2px; }
+@media (max-width: 370px) {
+  #toggle-chain svg { display: none; }
+  #p-side #r-metal .key { font-size: 14px; }
+}
+.silver { background: linear-gradient(130deg,#687788,#e5eef7 32%,white 45%,#73839b 65%,#fdfefe); }
+.gold { background: linear-gradient(130deg,#af6b10,#ffce58 32%,#fff2be 45%,#c17d11 65%,#ffe397); }
+body.clear :is(header, section, nav, #tag, .tools .key:not(#clear)) { display: none !important; }
+body.clear #clear { opacity: 0; transition: opacity .3s 1.8s; }
+body.clear #clear:focus-visible { opacity: 1; }
+@media (hover:hover) { body.clear #clear:hover { opacity: 1; transition-delay: 0s; } }
+
+body.clear #clear svg { transform: rotate(180deg); }
 nav { display: none; }
 
 #tag { position: fixed; top: 0; left: 0; padding: 3px 12px 4px; background: var(--ink); color: #fff; border-radius: 11px; font-size: 15px; pointer-events: none; z-index: 5; }
-#wipe { position: fixed; inset: 0; background: var(--blue); pointer-events: none; clip-path: circle(0 at 50% 52%); z-index: 8; }
-#wipe.in { animation: in .42s cubic-bezier(.6, 0, .3, 1) forwards; } #wipe.out { animation: out .48s cubic-bezier(.6, 0, .3, 1) forwards; }
-@keyframes in { from { clip-path: circle(0 at 50% 52%); } to { clip-path: circle(80vmax at 50% 52%); } }
-@keyframes out { from { transform: none; clip-path: circle(80vmax at 50% 52%); } to { clip-path: circle(0 at 50% 52%); } }
-
 #load { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--blue); text-align: center; padding: 24px; transition: opacity .5s, visibility .5s; }
 #load svg { width: min(230px, 52vw); height: auto; }
+#msg:empty { display: none; }
 #load strong { font-size: 30px; line-height: 1.1; font-weight: 800; }
 #bar { width: min(300px, 74vw); height: 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 13px; overflow: hidden; direction: rtl; }
 #bar i { display: block; height: 100%; width: 0; background: var(--rose); border-inline-end: 2.5px solid var(--ink); }
 .ready #load { opacity: 0; visibility: hidden; }
 body:not(.ready) :is(header, .tools, section, nav) { visibility: hidden; }
 
-@media (max-width: 979px) {
+#squeeze { touch-action: none; -webkit-touch-callout: none; background: var(--pink); font-weight: 800; }
+#squeeze[aria-pressed="true"] { background: var(--rose); transform: translateY(3px) scale(.97); }
+#squeeze svg { transition: transform .14s; }
+#squeeze[aria-pressed="true"] svg { transform: scaleY(.74) scaleX(1.1); }
+@media (min-width: 980px) and (min-height: 551px) {
+  #squeeze { position: fixed; bottom: 24px; left: 50%; margin-left: -87px; width: 174px; height: 49px; font-size: 18px; }
+}
+@media (max-width: 979px), (max-height: 550px) {
   header { top: 12px; inset-inline-start: 14px; } h1 { font-size: 26px; -webkit-text-stroke-width: 6px; } header p { display: none; }
   .tools { top: 12px; inset-inline-end: 14px; gap: 7px; } .tools .key { width: 44px; min-height: 44px; }
   nav { position: fixed; display: flex; justify-content: center; gap: 0; bottom: 0; left: 0; right: 0; background: var(--ink); padding: 5px max(8px, env(safe-area-inset-left, 0px)) 7px; }
@@ -77,57 +92,136 @@ body:not(.ready) :is(header, .tools, section, nav) { visibility: hidden; }
   section, #p-side { display: contents; } section h2 { display: none; }
   .row { position: fixed !important; bottom: 56px; left: 0; right: 0; display: none !important; flex-direction: row !important; gap: 8px; overflow-x: auto; padding: 8px 14px 14px; scrollbar-width: none; }
   .row::-webkit-scrollbar { display: none; } .row > .key { flex: none; } .row::before, .row::after { content: ""; margin: auto; }
-  #p-place .key { min-width: 84px; padding: 6px 10px 4px; font-size: 15px; } #p-place .key svg { width: 30px; height: 30px; } #p-side .grid .key { padding-inline: 16px; }
-  body[data-panel=place] #r-place, body[data-panel=finish] #r-finish, body[data-panel=act] #r-act, body[data-panel=shelf] #r-shelf, body[data-panel=view] #r-view { display: flex !important; }
+  #p-side .grid .key { padding-inline: 13px; }
+  #r-act { max-width: 500px; margin: 0 auto; gap: 7px; padding-inline: 8px; }
+  #p-side #r-act .key { flex: 1; padding-inline: 3px; }
+  #p-side #r-act #squeeze { flex: 1.9; }
+  #squeeze svg, #r-act::before, #r-act::after { display: none; }
+  body[data-panel=finish] #r-finish, body[data-panel=act] #r-act, body[data-panel=metal] #r-metal, body[data-panel=view] #r-view { display: flex !important; }
 }
-@media (min-width: 980px) { .row { display: contents; } #r-place { display: flex; gap: 10px; } #r-act, #r-view { display: grid; } #r-shelf, #r-finish { display: flex; flex-direction: column; gap: 9px; } }
-@media (min-width: 980px) and (max-height: 700px) { header p { display: none; } #p-side { gap: 12px; } .key { min-height: 40px; } #p-side, #p-finish { transform: translateY(-50%); } #p-place { bottom: 14px; } #p-place .key { padding-block: 4px 2px; } }
+@media (min-width: 980px) and (min-height: 551px) { .row { display: contents; } #r-act, #r-view { display: grid; } #r-metal { display: grid; } #r-finish { display: flex; flex-direction: column; gap: 9px; } }
+@media (min-width: 980px) and (min-height: 551px) and (max-height: 700px) { header p { display: none; } #p-side { gap: 12px; } .key { min-height: 40px; } #p-side { inset-block: 40px 0; } #p-finish { transform: translateY(-50%); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition: none !important; } }
+@media (max-width: 450px) {
+  .tools { gap: 5px; inset-inline-end: 9px; }
+  .tools .key { min-height: 38px; width: 38px; }
+  header { inset-inline-start: 10px; top: 19px; }
+  h1 { font-size: 21px; -webkit-text-stroke-width: 5px; }
+}
+@media (max-width: 349px) { header { display: none; } }
+@media (max-width: 500px) {
+  #p-side #r-act { gap: 6px; }
+  #p-side #r-act .key, #squeeze { font-size: clamp(12px, 3.55vw, 16px); }
+}
+@media (max-height: 479px) {
+  .row { bottom: 44px; }
+  nav button { min-height: 34px; }
+  .tools { top: 8px; inset-inline-end: 8px; gap: 5px; }
+  .tools .key { width: 35px; min-height: 35px; }
+}
+.elasticity {
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  gap: 2px 12px; padding: 7px 12px 5px;
+  background: var(--paper); border: 2.5px solid var(--ink); border-radius: 15px;
+  font-weight: 700; box-shadow: 0 4px 0 var(--ink);
+}
+#softness-value { color: #05628a; font-size: 15px; }
+#softness {
+  grid-column: 1 / -1; margin: 0; width: 100%; height: 26px;
+  accent-color: #0681b8; cursor: ew-resize; touch-action: none;
+}
+#softness:focus-visible { outline: 2px solid var(--blue); border-radius: 6px; }
+@media (min-width: 980px) and (min-height: 551px) {
+  #p-finish { width: 172px; }
+  .elasticity { margin-top: 7px; }
+}
+@media (max-width: 979px), (max-height: 550px) {
+  #r-finish { align-items: center; max-width: 540px; margin: 0 auto; }
+  #r-finish .elasticity { flex: 1; gap: 0 4px; font-size: 14px; padding: 2px 9px 0; }
+  #r-finish::before, #r-finish::after { display: none; }
+  #r-finish .key { padding-inline: 8px; gap: 4px; }
+  #r-finish .dot { width: 22px; height: 22px; }
+}
+@media (max-width: 450px) {
+  #r-finish { padding-inline: 8px; gap: 6px; }
+  #r-finish .key { font-size: clamp(12px,3.5vw,15px); padding-inline: 5px; }
+  #r-finish .dot { width: 17px; height: 17px; border-width: 1.5px; }
+  #r-finish .elasticity, #softness-value { font-size: 13px; }
+}
+@media (max-width: 363px) { #r-finish .dot { display: none; } }
+@media (max-width: 600px) and (min-height: 600px) {
+  body.detached.rigid header:not(.seen)::after { content: "زوّد المرونة من الخامة عشان تشدّ الفيل"; }
+  body.detached header:not(.seen)::after {
+    content: "شدّ أي جزء بإصبعك واسحب الخلفية عشان تلفّه";
+    position: fixed; top: 67px; left: 50%; transform: translateX(-50%);
+    font-size: 14px; white-space: nowrap; padding: 3px 11px;
+    border-radius: 20px; background: rgba(255,255,255,.86);
+  }
+}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
+  }
+}
+</script>
 </head>
-<body data-panel="place">
-<canvas id="view" tabindex="0" aria-label="مجسم ثلاثي الأبعاد لفيل أزرق بيسلّم بإيده. اسحب عشان تلف حواليه، ودوس على أي حتة فيه."></canvas>
+<body data-panel="act">
+<canvas id="view" tabindex="0" aria-label="فيل سيليكون تفاعلي. اسحب أي جزء لشدّه، واضغط للعصر. اسحب الخلفية لتدوير الفيل."></canvas>
 
-<header><h1>مجسم الفيل</h1><p>اسحب عشان تلف حواليه، ودوس على خرطومه أو ودانه أو بطنه أو إيده.</p></header>
+<header><h1>الفيل</h1><p><span id="flex-tip">اسحب أي جزء من الفيل عشان تشدّه، وسيبه يرجع لشكله.</span> اسحب الخلفية عشان تلفّه.<span id="ring-tip" hidden> اضغط على الحلقة عشان يتأرجح.</span></p></header>
 
 <div class="tools">
+  <button class="key" id="clear" aria-pressed="false" title="إخفاء الأدوات والضغط على الخلفية لإظهارها" aria-label="إخفاء الأدوات والضغط على الخلفية لإظهارها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button>
   <button class="key" id="spin" aria-pressed="false" title="لف لوحده" aria-label="لف لوحده"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c0-2.2 3.6-4 8-4s8 1.800 8 4-3.600 4-8 4"/><path d="M14.500 13 11.500 16l3 3"/><path d="M12 3v2M12 11v2"/></svg></button>
-  <button class="key" id="alive" aria-pressed="true" title="حي أو تمثال ثابت" aria-label="حي أو تمثال ثابت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20C5 15 3.500 11.500 3.500 8.700A4.200 4.200 0 0 1 12 7.600a4.200 4.200 0 0 1 8.500 1.100C20.500 11.500 19 15 12 20Z"/><path d="M7 12h2.500l1.500-2.500 2 4 1.300-1.500H17"/></svg></button>
+  <button class="key" id="alive" aria-pressed="false" title="تشغيل حركة الفيل" aria-label="تشغيل حركة الفيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20C5 15 3.500 11.500 3.500 8.700A4.200 4.200 0 0 1 12 7.600a4.200 4.200 0 0 1 8.500 1.100C20.500 11.500 19 15 12 20Z"/><path d="M7 12h2.500l1.500-2.500 2 4 1.300-1.500H17"/></svg></button>
   <button class="key" id="night" aria-pressed="false" title="ليل ونهار" aria-label="ليل ونهار"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg></button>
   <button class="key" id="sound" aria-pressed="true" title="الصوت" aria-label="الصوت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/></svg></button>
 </div>
 
 <section id="p-finish"><h2>الخامة</h2><div class="row" id="r-finish">
-  <button class="key" data-finish="0"><i class="dot f0"></i>ڤينيل ملوّن</button>
+  <button class="key" data-finish="0"><i class="dot f0"></i>سيليكون مرن</button>
   <button class="key" data-finish="1"><i class="dot f1"></i>زي الرسمة</button>
-  <button class="key" data-finish="2"><i class="dot f2"></i>صلصال</button>
-  <button class="key" data-finish="3"><i class="dot f3"></i>برونز</button>
-  <button class="key" data-finish="4"><i class="dot f4"></i>رخام</button>
+  <label class="elasticity" for="softness">
+    <span>المرونة</span><output id="softness-value" for="softness">٦٢٪</output>
+    <input id="softness" type="range" min="0" max="100" step="1" value="62" aria-label="مرونة الشدّ والارتداد">
+  </label>
 </div></section>
 
 <section id="p-side">
-  <div><h2>الحركة</h2><div class="row grid" id="r-act"><button class="key" data-act="wave">سلّم</button><button class="key" data-act="trumpet">زمّر</button><button class="key" data-act="dance">ارقص</button><button class="key" data-act="jump">نُط</button></div></div>
-  <div><h2>الشيلف</h2><div class="row" id="r-shelf"><button class="key" id="shelf-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M19 3v18M5 9.500h14M5 16.500h14"/><path d="M8.500 9.500V6h3v3.500M13 16.500v-4h3v4"/></svg><span>شيل الشيلف</span></button><button class="key" id="shelf-side">الناحية التانية</button></div></div>
-  <div><h2>الزاوية</h2><div class="row grid" id="r-view"><button class="key" data-view="front">قدّام</button><button class="key" data-view="side">جنب</button><button class="key" data-view="back">ورا</button><button class="key" data-view="face">وشّه</button></div></div>
+  <div><h2>الحركة</h2><div class="row grid" id="r-act">
+    <button class="key" id="squeeze" aria-pressed="false" aria-label="اضغط مطوّلًا لتجربة مرونة الفيل">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 1v7m-4-4 4 4 4-4M14 27v-7m-4 4 4-4 4 4"/><rect x="3" y="11" width="22" height="6" rx="3"/></svg>
+      اضغط مطوّلًا
+    </button>
+    <button class="key" data-act="swing">أرجحة</button>
+    <button class="key" data-act="wave">سلّم</button>
+    <button class="key" data-act="trumpet">زمّر</button>
+    <button class="key" data-act="dance">ارقص</button>
+  </div></div>
+  <div><h2>الميدالية</h2><div class="row grid" id="r-metal">
+    <button class="key" id="toggle-chain" aria-controls="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M12 12v5M9 17a3 3 0 1 0 6 0"/></svg><span>ركّب الميدالية</span></button>
+    <button class="key" data-metal="silver"><i class="dot silver"></i>فضّي</button>
+    <button class="key" data-metal="gold"><i class="dot gold"></i>ذهبي</button>
+  </div></div>
+  <div><h2>الزاوية</h2><div class="row grid" id="r-view"><button class="key" data-view="front">قدّام</button><button class="key" data-view="side">جنب</button><button class="key" data-view="back">ورا</button><button class="key" data-view="ring">الحلقة</button></div></div>
 </section>
 
-<section id="p-place"><h2>المكان</h2><div class="row" id="r-place">
-  <button class="key" data-world="pharmacy"><svg viewBox="0 0 36 36" stroke="#0d1c29" stroke-width="2.200" stroke-linejoin="round"><path d="M13 4h10v9h9v10h-9v9H13v-9H4V13h9Z" fill="#19b878"/></svg>صيدلية</button>
-  <button class="key" data-world="kids"><svg viewBox="0 0 36 36" stroke="#0d1c29" stroke-width="2.200" stroke-linejoin="round"><rect x="3" y="18" width="14" height="14" rx="3" fill="#30b7ee"/><rect x="19" y="18" width="14" height="14" rx="3" fill="#ffcf3f"/><rect x="11" y="4" width="14" height="14" rx="3" fill="#ff7d5c"/></svg>أوضة أطفال</button>
-  <button class="key" data-world="garden"><svg viewBox="0 0 36 36" stroke="#0d1c29" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"><path d="M18 20v13M18 30c-6 0-8-3-8-6 5 0 8 2 8 6Z" fill="#78c61c"/><g fill="#f39cbc"><circle cx="18" cy="6.500" r="4.200"/><circle cx="24" cy="11" r="4.200"/><circle cx="21.700" cy="18" r="4.200"/><circle cx="14.300" cy="18" r="4.200"/><circle cx="12" cy="11" r="4.200"/></g><circle cx="18" cy="12.700" r="3.800" fill="#ffcf3f"/></svg>جنينة</button>
-  <button class="key" data-world="gallery"><svg viewBox="0 0 36 36" stroke="#0d1c29" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"><path d="M10 9 18 3l8 6" fill="none"/><rect x="4" y="9" width="28" height="23" rx="2" fill="#ffcf3f"/><rect x="8.500" y="13.500" width="19" height="14" fill="#cbe6fb"/><path d="m8.500 27.500 6-7 4 4 3-3 6 6Z" fill="#c9344d"/></svg>معرض فني</button>
-  <button class="key" data-world="studio"><svg viewBox="0 0 36 36" stroke="#0d1c29" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"><path d="M18 22v11M12 33h12" fill="none"/><path d="m5 6 26-2v18L5 20Z" fill="#fad0df"/><path d="m10 9.500 16-1v9L10 16.500Z" fill="#fff"/></svg>استوديو</button>
-</div></section>
-
-<nav aria-label="أقسام التحكم"><button data-tab="place" aria-pressed="true">المكان</button><button data-tab="finish" aria-pressed="false">الخامة</button><button data-tab="act" aria-pressed="false">الحركة</button><button data-tab="shelf" aria-pressed="false">الشيلف</button><button data-tab="view" aria-pressed="false">الزاوية</button></nav>
-
+<nav aria-label="أقسام التحكم">
+  <button data-tab="act" aria-pressed="true">الحركة</button>
+  <button data-tab="finish" aria-pressed="false">الخامة</button>
+  <button data-tab="metal" aria-pressed="false">الميدالية</button>
+  <button data-tab="view" aria-pressed="false">الزاوية</button>
+</nav>
 <div id="tag" hidden></div>
-<div id="wipe"></div>
 <div id="load" role="status">
   <svg viewBox="0 0 230 170" stroke="#0d1c29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M70 62C52 22 8 34 10 86c1 38 34 52 58 24Z" fill="#30b7ee"/><path d="M160 62c18-40 62-28 60 24-1 38-34 52-58 24Z" fill="#30b7ee"/><path d="M64 68C50 44 26 50 26 84c1 24 22 32 38 14ZM166 68c14-24 38-18 38 16-1 24-22 32-38 14Z" fill="#fad0df"/><path d="M58 82c0-44 26-66 57-66s57 22 57 66c0 36-24 54-57 54S58 118 58 82Z" fill="#30b7ee"/><ellipse cx="94" cy="66" rx="18" ry="21" fill="#fff"/><ellipse cx="136" cy="66" rx="18" ry="21" fill="#fff"/><ellipse cx="102" cy="71" rx="9" ry="11" fill="#0d1c29" stroke="#78c61c"/><ellipse cx="128" cy="71" rx="9" ry="11" fill="#0d1c29" stroke="#78c61c"/><path d="M89 108c0-20 12-27 26-27s26 7 26 27c0 14-6 18-6 34 0 12-8 20-19 20s-19-8-19-20c0-16-8-20-8-34Z" fill="#30b7ee"/><path d="M92 114h12M94 125h11M138 112h-11M136 123h-11" fill="none" stroke-width="4"/><path d="M112 16c-2-6-6-9-11-10M116 15c2-8 8-12 16-13" fill="none"/></svg>
-  <strong id="msg">بننحت الفيل</strong><div id="bar"><i></i></div><span id="pct">٠٪</span>
+  <strong id="msg"></strong><div id="bar"><i></i></div><span id="pct">٠٪</span>
 </div>
-<script type="module" src="js/main.js"></script>
+<script type="module" id="source-entry">
+  if (location.protocol !== 'file:') await import('./js/main.js');
+</script>
 </body>
 </html>

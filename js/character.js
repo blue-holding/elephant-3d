@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-export const SCALE = 0.127; // 12.6 drawing units → a 1.6 m statue
-export const FINISHES = ['vinyl', 'toon', 'clay', 'bronze', 'marble'];
+export const SCALE = 0.127; // 12.6 drawing units → 1.6 scene units
+export const FINISHES = ['silicone', 'toon'];
 const col = h => new THREE.Color(h);
 
 /* ---------- ink strokes painted into one front-projected mask ---------- */
@@ -27,8 +27,9 @@ export function makeDecal(kit) {
   return decal;
 }
 
-/* ---------- one physical material that can be five finishes ---------- */
+/* ---------- silicone and cartoon finishes ---------- */
 const VERT_HEAD = `
+attribute vec3 aRestPoint, aRestNormal;
 attribute vec4 aF0; attribute vec4 aF1; attribute vec4 aCr; attribute float aAo;
 varying vec4 vF0; varying vec4 vF1; varying vec4 vCr; varying float vAo; varying vec3 vRest; varying vec3 vRN;
 `;
@@ -40,7 +41,6 @@ float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x
 float vn(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fb(vec3 p){ return vn(p)*.55+vn(p*2.1+3.)*.28+vn(p*4.3+7.)*.17; }
 float ins(float f){ float w=min(fwidth(f)*.8,.07)+1e-4; return 1.-smoothstep(-w,w,f); }
 float lineAt(float f,float w,float px){ float g=length(vec2(dFdx(f),dFdy(f)))/px; float d=abs(f)/max(g,.12), s=min(px,.05); return (1.-smoothstep(w-s*.6,w+s*.8,d))*(1.-smoothstep(.2,.5,px)); }
 float ov(vec2 p,vec2 r){ float k=length(p/r); return k*(k-1.)/max(length(p/(r*r)),1e-4); }
@@ -50,8 +50,7 @@ vec3 bumpN(vec3 P,vec3 N,float h){ vec3 sx=dFdx(P), sy=dFdy(P); vec3 r1=cross(sy
 const PAINT = `
   float px = max(length(dFdx(vRest)),length(dFdy(vRest)));
   float sweepEdge = vRest.y + (vn(vRest*1.7)-.5)*1.6;
-  float sty = sweepEdge < uSweep ? uB : uA;
-  float isToon = sty==1. ? 1. : 0.;
+  float isToon = sweepEdge < uSweep ? uB : uA;
   float mPink=ins(vF0.x), mCheek=ins(vF0.y), mEye=ins(vF0.z), mNail=ins(vF0.w), mSnout=ins(vF1.x), mHole=ins(vF1.y), mTrunk=ins(vF1.z), mEar=ins(vF1.w);
   vec3 dk = texture2D(uDecal, vec2((vRest.x+5.)/11., (vRest.y-2.)/11.)).rgb;
   float front = smoothstep(-.05,.2,vRN.z);
@@ -72,7 +71,6 @@ const PAINT = `
   base = mix(base,cSnout,mSnout);
   base = mix(base,cNail,mNail);
   // eyes: whites, green iris, black pupil, slanted highlight, lid
-  float carve = 0.;
   if(vF0.z < .25){
     vec2 p=vRest.xy; bool L=p.x<-.04;
     vec2 ec=L?vec2(-.82,9.84):vec2(.69,9.86);
@@ -83,44 +81,30 @@ const PAINT = `
     float hl=length(max(abs(q)-vec2(.12,.03),0.))-.055;
     vec3 eye=vec3(.97);
     eye=mix(eye,cIris,ins(fi)); eye=mix(eye,cInk*.4,ins(abs(fi)-.026)); eye=mix(eye,cInk*.25,ins(fp)); eye=mix(eye,vec3(1.),ins(hl));
-    carve=max(ins(abs(fi)-.03),ins(fp))*(1.-ins(hl));
     float lid=mix(ec.y+1.25,ec.y-1.15,uBlink)-.22*(1.-pow((p.x-ec.x)/.8,2.))*uBlink;
     float up=ins(lid-p.y);
-    eye=mix(eye,cBlue,up); carve*=1.-up;
+    eye=mix(eye,cBlue,up);
     float ll=ins(abs(lid-p.y)-.035)*step(.02,uBlink);
     eye=mix(eye,cInk,ll);
-    base=mix(base,eye,mEye); carve*=mEye;
+    base=mix(base,eye,mEye);
     ink=max(ink,lineAt(vF0.z,inkW*.95,px)); ink=max(ink,ll*mEye);
   } else mEye=0.;
   base = mix(base, cInk*.3, mHole);
-  carve = max(carve, mHole);
-  float pRough=.36, pMetal=0., pCoat=1., bumpH=0.;
+  float pRough=.36, pCoat=1., bumpH=0.;
   float ao = vAo;
   vec3 paint = base;
-  if(sty<.5){
+  if(isToon<.5){
+    // Fine, moulded silicone grain. Filter it out as the camera pulls away.
+    float grain=vn(vRest*23.);
+    float detail=(1.-smoothstep(.012,.052,px))*(1.-mEye);
     paint = mix(base,cInk,ink*uInk);
-    paint *= mix(vec3(.80,.86,.93),vec3(1.),smoothstep(.15,.75,ao));
-    pRough = mix(mix(.34,.12,mEye),.75,ink*uInk); pCoat = 1.-ink*uInk*.92;
-  } else if(isToon>.5){
+    paint *= mix(vec3(.87,.90,.96),vec3(1.),smoothstep(.15,.75,ao));
+    pRough = mix(.68,.41,mEye) + .06*(grain-.5)*detail;
+    pCoat = mix(.035,.18,mEye)*(1.-ink*uInk);
+    bumpH = .0016*grain*detail;
+  } else {
     paint = mix(base,cInk*.35,ink);
     paint = mix(paint,vec3(.50,.80,.97),gloss*(1.-ink));
-  } else if(sty<2.5){
-    float n=fb(vRest*2.2);
-    paint = mix(vec3(.50,.27,.17),vec3(.62,.36,.24),n)*mix(1.,.55,max(ink*uInk,carve));
-    paint = mix(paint*.62,paint,smoothstep(.2,.85,ao));
-    paint *= 1.-.10*mPink+.08*mCheek+.12*mEye*(1.-carve);
-    bumpH = (fb(vRest*2.6)*.055+fb(vRest*vec3(7.,11.,7.))*.013); pRough=.82; pCoat=0.;
-  } else if(sty<3.5){
-    float n=fb(vRest*1.8), pat=smoothstep(.62,.28,ao+(n-.5)*.7);
-    pat=max(pat,max(ink*uInk,carve)*.85);
-    paint = mix(mix(vec3(.60,.31,.12),vec3(.83,.50,.22),n),vec3(.10,.24,.20),pat*.85);
-    pMetal = 1.-pat*.75; pRough = mix(.27,.72,pat); pCoat=.15; bumpH=vn(vRest*1.9)*.022;
-  } else {
-    float w=fb(vRest*.7+fb(vRest*1.3)*1.6), v1=1.-smoothstep(0.,.045,abs(w-.5)), v2=1.-smoothstep(0.,.02,abs(fb(vRest*1.7+9.)-.52));
-    paint = mix(vec3(.90,.885,.86),vec3(.52,.53,.56),clamp(v1*.55+v2*.3,0.,1.));
-    paint = mix(paint*vec3(.66,.64,.62),paint,smoothstep(.15,.8,ao));
-    paint *= mix(1.,.5,max(ink*uInk*.8,carve));
-    pRough=.24; pCoat=.6;
   }
   float seam = (uA!=uB) ? 1.-smoothstep(0.,.16,abs(sweepEdge-uSweep)) : 0.;
   diffuseColor.rgb = mix(paint,vec3(1.),seam*.8);
@@ -128,29 +112,36 @@ const PAINT = `
 
 const swap = (s, tag, code) => s.replace(`#include <${tag}>`, code);
 export function makeMaterial(style = 0) {
+  style = style === 1 ? 1 : 0;
   const u = {
     uDecal: { value: decal }, uA: { value: style }, uB: { value: style }, uSweep: { value: 99 }, uInk: { value: 1 }, uBlink: { value: 0 },
     uLook: { value: new THREE.Vector2() }, uToonDir: { value: new THREE.Vector3(-.45, .72, .55).normalize() },
     cBlue: { value: col('#30b7ee') }, cPink: { value: col('#fad0df') }, cCheek: { value: col('#cbe6fb') }, cNail: { value: col('#cbcbcb') },
     cSnout: { value: col('#f39cbc') }, cIris: { value: col('#78c61c') }, cInk: { value: col('#0a1420') }, cFold: { value: col('#d2adbc') },
   };
-  const m = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .12, roughness: .36 });
+  const m = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .12, roughness: .68 });
   m.userData.u = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = VERT_HEAD + swap(s.vertexShader, 'begin_vertex', '#include <begin_vertex>\n vF0=aF0; vF1=aF1; vCr=aCr; vAo=aAo; vRest=position; vRN=normal;');
+    s.vertexShader = VERT_HEAD + swap(s.vertexShader, 'begin_vertex', '#include <begin_vertex>\n vF0=aF0; vF1=aF1; vCr=aCr; vAo=aAo; vRest=aRestPoint; vRN=aRestNormal;');
     let f = FRAG_HEAD + s.fragmentShader;
     f = swap(f, 'color_fragment', PAINT);
     f = swap(f, 'roughnessmap_fragment', 'float roughnessFactor = pRough;');
-    f = swap(f, 'metalnessmap_fragment', 'float metalnessFactor = pMetal;');
     f = swap(f, 'normal_fragment_maps', '#include <normal_fragment_maps>\n if(bumpH>0.) normal = bumpN(-vViewPosition/' + SCALE.toFixed(3) + ', normal, bumpH);');
-    f = swap(f, 'lights_physical_fragment', '#include <lights_physical_fragment>\n material.clearcoat = pCoat;');
+    f = swap(f, 'lights_physical_fragment', `
+      #include <lights_physical_fragment>
+      material.clearcoat = pCoat;
+      if (isToon < .5) material.clearcoatRoughness = mix(.56,.31,mEye);`);
     f = swap(f, 'aomap_fragment', `
       float aoD = mix(.18,1.,ao), aoS = smoothstep(0.,.75,ao);
       reflectedLight.indirectDiffuse *= aoD; reflectedLight.indirectSpecular *= mix(.25,1.,aoS); reflectedLight.directDiffuse *= mix(.62,1.,smoothstep(0.,.6,ao));
       clearcoatSpecularIndirect *= mix(.15,1.,aoS);`);
     f = swap(f, 'opaque_fragment', `
-      if(isToon>.5){
+      if(isToon<.5){
+        // A broad grazing highlight softens the silhouette of the rubber.
+        float rim = 1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        outgoingLight += paint * rim * rim * .13 * ao;
+      } else {
         vec3 tl = normalize((viewMatrix*vec4(uToonDir,0.)).xyz);
         float nl = dot(normal,tl) + (ao-.75)*.7;
         float sh = smoothstep(-.21,-.18,nl);
@@ -215,16 +206,6 @@ export function toGeometry(d) {
   a('skinIndex', d.SI, 4); a('skinWeight', d.SW, 4); g.setIndex(new THREE.BufferAttribute(d.I, 1)); return g;
 }
 
-/* ---------- small static copies for the shelf and the gallery ---------- */
-let miniGeo, hairGeo;
-export function makeMini(data, style, height) {
-  miniGeo ||= toGeometry(data); hairGeo ||= hairGeometry();
-  const g = new THREE.Group(), m = makeMaterial(style), k = height / 12.6;
-  for (const geo of [miniGeo, hairGeo]) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); }
-  g.children.forEach(o => o.scale.setScalar(k)); return g;
-}
-
-/* ---------- the rigged statue ---------- */
 export class Character {
   constructor(data) {
     const g = this.group = new THREE.Group(), geo = toGeometry(data);
@@ -236,7 +217,7 @@ export class Character {
     const B = this.b = {}, bones = defs.map(([n]) => (B[n] = new THREE.Bone()));
     defs.forEach(([n, p, w], i) => { const o = p < 0 ? [0, 0, 0] : defs[p][2]; bones[i].position.set(w[0] - o[0], w[1] - o[1], w[2] - o[2]); bones[i].userData.rest = bones[i].position.clone(); if (p >= 0) bones[p].add(bones[i]); });
     this.world = Object.fromEntries(defs.map(d => [d[0], d[2]]));
-    this.mat = makeMaterial(2); this.line = makeOutline();
+    this.mat = makeMaterial(0); this.line = makeOutline();
     this.mesh = new THREE.SkinnedMesh(geo, this.mat); this.hull = new THREE.SkinnedMesh(geo, this.line);
     inner.add(this.mesh, this.hull); this.mesh.add(bones[0]); this.mesh.updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones); this.mesh.bind(sk); this.hull.bind(sk, this.mesh.bindMatrix);
@@ -244,6 +225,12 @@ export class Character {
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     const hg = hairGeometry(); this.hair = new THREE.Group();
     const h1 = new THREE.Mesh(hg, this.mat), h2 = new THREE.Mesh(hg, this.line); h1.castShadow = true;
+    // Store immutable paint coordinates. The elastic deformation moves the skin
+    // and the outline together without sliding facial details over the surface.
+    for (const geometry of [geo, hg]) {
+      geometry.setAttribute('aRestPoint', geometry.attributes.position);
+      geometry.setAttribute('aRestNormal', geometry.attributes.normal);
+    }
     this.hair.add(h1, h2); const hp = [.02, 11.7, 0], hd = this.world.head;
     this.hair.position.set(hp[0] - hd[0], hp[1] - hd[1], hp[2] - hd[2]); this.hair.children.forEach(o => o.position.set(-hp[0], -hp[1], -hp[2]));
     B.head.add(this.hair);
@@ -261,9 +248,36 @@ export class Character {
     hit('head', 'head', -.1, 9.6, -.1, 2.2, 2.3, 2.1); hit('feet', 'root', -2, .6, .5, 2, .8, 1.9); hit('feet', 'root', 2, .6, .5, 2, .8, 1.9); hit('back', 'body', -2.4, 5.3, -.6, 1, 1.9, 1.3); hit('tail', 'tail', .7, 2.3, -3.2, .8, .6, .8);
 
     this.t = 0; this.alive = 1; this.aliveTo = 1; this.look = new THREE.Vector2(); this.lookTo = new THREE.Vector2(); this.acts = []; this.blinkAt = 2.4; this.waveAt = 4;
-    this.style = 2; this.ink = 1;
+    this.style = 0; this.ink = 1;
+    this.resetCompression();
+  }
+  resetCompression() {
+    this.pressed = false;
+    this.pressTime = this.compression = this.compressionSpeed = 0;
+  }
+  setPressed(pressed) {
+    // Give even a tap between render frames enough time to deform the toy.
+    if (pressed && !this.pressed) this.pressTime = .075;
+    this.pressed = !!pressed;
+  }
+  stepCompression(dt) {
+    if (!this.pressed && !this.pressTime && !this.compression && !this.compressionSpeed) return;
+    for (let left = Math.min(dt, 1); left > 0; left -= 1/240) {
+      const h = Math.min(left, 1/240);
+      const held = this.pressed || this.pressTime > 0;
+      const target = held ? 1 : 0, damping = held ? 36 : 23;
+      this.compressionSpeed += (625 * (target - this.compression) - damping * this.compressionSpeed) * h;
+      this.compression += h * this.compressionSpeed;
+      this.pressTime = Math.max(0, this.pressTime - h);
+      if (Math.abs(target - this.compression) + Math.abs(this.compressionSpeed) < .001) {
+        this.compression = target;
+        this.compressionSpeed = 0;
+        break;
+      }
+    }
   }
   setFinish(i, instant) {
+    i = i === 1 ? 1 : 0;
     const u = this.mat.userData.u, l = this.line.userData.u;
     if (i === this.style && !instant) return;
     u.uA.value = this.style; u.uB.value = i; l.uFrom.value = this.style === 1 ? 1 : 0; this.hullOn = [this.style === 1, i === 1];
@@ -272,8 +286,10 @@ export class Character {
   play(name) { if (!this.acts.some(a => a.n === name && a.t < a.d * .7)) this.acts.push({ n: name, t: 0, d: { wave: 2.6, trumpet: 2.6, jump: 1.25, dance: 5.6, giggle: 1.3, flap: 1.4, boing: 1.1, nod: 1.1, shy: 1.3, five: 1.1, wag: 1.4 }[name] }); }
   poseAt(fn) { this.freeze = fn; }
 
-  update(dt) {
+  update(dt, softness = 1) {
     const { b } = this, S = Math.sin, u = this.mat.userData.u, l = this.line.userData.u;
+    if (softness === 0) this.resetCompression();
+    else this.stepCompression(dt);
     this.alive += (this.aliveTo - this.alive) * Math.min(1, dt * 5);
     this.t += dt; const t = this.t, A = this.alive;
     // finish sweep
@@ -288,6 +304,12 @@ export class Character {
     const r = {}; for (const k in b) r[k] = [0, 0, 0];
     const p = { y: 0, sx: 1, sy: 1, ry: 0, bs: 1 };
     const add = (k, x, y, z) => { r[k][0] += x; r[k][1] += y; r[k][2] += z; };
+    const squeeze = this.compression * softness, lag = this.compressionSpeed * softness / 12;
+    add('earL', 0, .105*squeeze + .08*lag, .036*squeeze);
+    add('earR', 0, -.105*squeeze - .08*lag, -.036*squeeze);
+    add('t1', -.07*squeeze + .025*lag, 0, 0);
+    add('t3', -.045*squeeze + .065*lag, 0, 0);
+    add('hand', 0, 0, -.08*squeeze + .05*lag);
     // idle life
     p.bs += S(t * 1.7) * .006 * A;
     add('body', 0, 0, S(t * .85) * .012 * A);
@@ -334,7 +356,14 @@ export class Character {
     u.uLook.value.set(this.look.x * .2, this.look.y * (this.look.y > 0 ? .26 : .1)); add('head', -this.look.y * .05, this.look.x * .1, 0); u.uBlink.value = blink;
 
     for (const k in b) b[k].rotation.set(r[k][0], r[k][1], r[k][2]);
-    b.root.position.y = p.y; b.root.scale.set(p.sx, p.sy, p.sx); b.root.rotation.y = p.ry; b.body.scale.setScalar(p.bs);
+    const sx = 1 + (p.sx - 1) * softness, sy = 1 + (p.sy - 1) * softness;
+    b.root.position.y = p.y; b.root.scale.set(sx, sy, sx); b.root.rotation.y = p.ry;
+    // Preserve volume as the torso compresses. The head inherits that scale,
+    // so compensate at its joint to keep the face a little firmer.
+    const torsoY = 1 - .12*squeeze, torsoXZ = 1 / Math.sqrt(torsoY);
+    const headY = (1 - .045*squeeze) / torsoY, headXZ = 1 / Math.sqrt(headY);
+    b.body.scale.set(torsoXZ, torsoY, torsoXZ).multiplyScalar(1 + (p.bs - 1) * softness);
+    b.head.scale.set(headXZ, headY, headXZ);
     this.hair.rotation.z = hairZ;
   }
 }
